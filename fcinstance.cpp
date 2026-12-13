@@ -15,8 +15,18 @@
 #if defined(_WIN32) || defined(_WIN64)
 #include <windows.h>
 #include <shellapi.h>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QProcess>
+#include <QDebug>
+#include <QString>
+#include <QByteArray>
+#include <QMessageBox>
 #endif
 #include <iostream>
+
+#include "mainwindow.h"
 
 inline bool is_number(const std::string& s)
 {
@@ -74,13 +84,13 @@ std::string fcinstance::parse()
     if (randomizersbool)
         for (auto r : randomizers) {
             if (r.p)
-                out.append( "-r " + std::to_string(r.dim)
+                out.append( "-r " + r.name + " " + std::to_string(r.dim)
                     + " p=" + std::to_string(r.edgecnt)
-                        + " " + std::to_string(r.cnt) + " " + r.name + " " );
+                        + " " + std::to_string(r.cnt) + " "  );
             else
-                out.append( "-r " + std::to_string(r.dim) + " "
+                out.append( "-r " + r.name + " " + std::to_string(r.dim) + " "
                     + std::to_string(r.edgecnt)
-                        + " " + std::to_string(r.cnt) + " " + r.name + " ");
+                        + " " + std::to_string(r.cnt) + " ");
         }
 
     // -d
@@ -869,7 +879,62 @@ std::string removebackspacesfromtext( const std::string& s) {
 
 #if defined(_WIN32) || defined(_WIN64)
 
-std::string ExecCmd(const std::string& cmd,
+QString expandTildePath(const QString &path) {
+    if (path == "~") {
+        return QDir::homePath();
+    }
+    // Check for both forward slash (~/) and Windows backslash (~\)
+    if (path.startsWith("~/") || path.startsWith("~\\")) {
+        return QDir::homePath() + path.mid(1);
+    }
+    return path;
+}
+
+std::string ExecCmd(const std::string& flagcalcexecutablepath, const std::string& flagcalcexecutablename,
+                    const std::string& flagcalcarguments, const std::string& defaultdirectory)
+{
+
+    QString exePath = expandTildePath(QString::fromStdString(flagcalcexecutablepath)) + "\\" + QString::fromStdString(flagcalcexecutablename);
+
+    // Verify the file exists before attempting to launch
+    if (!QFileInfo::exists(exePath)) {
+        return "Backend executable not found at: " + exePath.toStdString();
+    }
+
+    auto *process = new QProcess(nullptr);
+
+    // Optional: Set the working directory to the folder containing the .exe
+    // (Helpful if the pre-built .exe looks for config/data files in its own folder)
+    process->setWorkingDirectory(expandTildePath(QString::fromStdString(defaultdirectory)));
+
+/*
+    QObject::connect(process, &QProcess::readyReadStandardOutput, [process]() {
+       qDebug() << "STDOUT:" << QString::fromLocal8Bit(process->readAllStandardOutput());
+   });
+
+    QObject::connect(process, &QProcess::finished, [process](int exitCode) {
+        qDebug() << "Finished with exit code:" << exitCode;
+        process->deleteLater(); // Must delete manually since there is no parent
+    });
+
+    QObject::connect(process, &QProcess::errorOccurred, [process](QProcess::ProcessError error) {
+        qCritical() << "Error:" << error << process->errorString();
+        process->deleteLater(); // Clean up on startup failure too
+    });
+*/
+    QStringList args = QProcess::splitCommand(QString::fromStdString(flagcalcarguments));
+    process->start(exePath, args );
+
+    process->waitForFinished(-1); // -1 = wait indefinitely (blocks the UI if called on main thread!)
+
+    auto res = QString::fromLocal8Bit(process->readAllStandardOutput());
+    // QMessageBox::critical(nullptr, "Process Error", process->errorString());
+
+    return res.toStdString();
+}
+
+
+std::string ExecCmd_old(const std::string& cmd,
     const std::string& workingdirectory) {
     HANDLE hReadPipe, hWritePipe;
     SECURITY_ATTRIBUTES sa;
@@ -961,6 +1026,13 @@ int fcinstanceQtbridge::runQuerypostpopulate() {
     strcat(cdworkingdirstring,DEFAULTDIRECTORY.c_str());
 
 #if defined(_WIN32) || defined(_WIN64)
+
+    auto flagcalcexecutablepath = FLAGCALCEXECUTABLEPATH;
+    auto flagcalcexecutablename = FLAGCALCEXECUTABLENAME;
+    auto defaultdirectory = DEFAULTDIRECTORY;
+    std::string result = ExecCmd( flagcalcexecutablepath.c_str(), flagcalcexecutablename.c_str(),
+                                  fc.parse().c_str(), defaultdirectory.c_str());
+
     auto executable = FLAGCALCEXECUTABLEPATH + "\\" + FLAGCALCEXECUTABLENAME;
     int len = snprintf(command, sizeof(command),"%s %s", executable.c_str(), fc.parse().c_str() );
 #else
@@ -978,7 +1050,7 @@ int fcinstanceQtbridge::runQuerypostpopulate() {
 
 #if defined(_WIN32) || defined(_WIN64)
 
-    std::string result = ExecCmd(command, DEFAULTDIRECTORY);
+    // std::string result = ExecCmd(command, DEFAULTDIRECTORY);
 
 
 #else

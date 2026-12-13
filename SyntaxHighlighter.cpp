@@ -5,7 +5,7 @@
 #include "SyntaxHighlighter.h"
 
 #include <iostream>
-#include <bits/fs_fwd.h>
+#include <filesystem>
 
 #include "config.h"
 

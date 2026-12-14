@@ -78,7 +78,8 @@ MainWindow::~MainWindow()
 }
 
 void MainWindow::onRunQueryButtonClicked() {
-    runQuery();
+    runQuery(this->ui,this);
+
 }
 
 void MainWindow::onLogQueryButtonClicked() {
@@ -276,11 +277,11 @@ void MainWindow::onstoredproceduresbuttonClicked() {
         auto c = ui->querytabs->currentWidget()->findChild<QComboBox*>("storedprocedurescombo");
         if (c->currentText() != "")
             c->addItem(c->currentText());
-        std::vector<std::string> out =
-            parsesemicolondelimeted(c->currentText().toStdString(), STRINGDELIMITER);
+        QStringList out =
+            parsesemicolondelimeted(c->currentText(), STRINGDELIMITER);
         for (auto f : fileNames)
-            addstring(out,f.toStdString());
-        c->setCurrentText(tosemicolondelimeted(out).c_str());
+            addstring(out,f);
+        c->setCurrentText(tosemicolondelimeted(out));
     }
 }
 
@@ -293,11 +294,11 @@ void MainWindow::onpythonbuttonClicked() {
         auto c = ui->querytabs->currentWidget()->findChild<QComboBox*>("pythoncombo");
         if (c->currentText() != "")
             c->addItem(c->currentText());
-        std::vector<std::string> out =
-            parsesemicolondelimeted(c->currentText().toStdString(), STRINGDELIMITER);
+        QStringList out =
+            parsesemicolondelimeted(c->currentText(), STRINGDELIMITER);
         for (auto f : fileNames)
-            addstring(out,f.toStdString());
-        c->setCurrentText(tosemicolondelimeted(out).c_str());
+            addstring(out,f);
+        c->setCurrentText(tosemicolondelimeted(out));
     }
 };
 void MainWindow::onlogfilebuttonClicked() {
@@ -344,13 +345,13 @@ void MainWindow::onoutfilebuttonClicked() {
             QFileDialog::DontConfirmOverwrite
             );
     if (!filepath.isEmpty()) {
-        fcbridges[currentfcindex]->setoutfile(filepath.toStdString());
+        fcbridges[currentfcindex]->setoutfile(filepath);
     }
 }
 
 void MainWindow::handleverbosityDialogClose(int result) {
     auto qt = ui->querytabs->currentWidget()->findChild<QComboBox*>("verbositycombo");
-    std::vector<std::string> ss {};
+    QStringList ss {};
     auto vW = verbosityDialog->findChild<QListWidget*>("verbosityListWidget");
 
     if (result == QDialog::Accepted) {
@@ -362,22 +363,22 @@ void MainWindow::handleverbosityDialogClose(int result) {
                         found = true;
                     }
                 if (!found)
-                    ss.push_back(vW->item(i)->text().toStdString());
+                    ss.append(vW->item(i)->text());
             }
         }
         auto t = tosemicolondelimeted(ss);
-        qt->addItem(t.c_str());
-        qt->setCurrentText(t.c_str());
+        qt->addItem(t);
+        qt->setCurrentText(t);
     }
 }
-void MainWindow::onrunandlogbuttonClicked() {runandlogQuery();}
+void MainWindow::onrunandlogbuttonClicked() {runandlogQuery(this->ui,this);}
 void MainWindow::onlogfileclearbuttonClicked() {}
 void MainWindow::onverbositybuttonClicked() {
     if (!verbosityDialog)
         verbosityDialog = new VerbosityDialog(this);
 
     auto qt = ui->querytabs->currentWidget()->findChild<QComboBox*>("verbositycombo");
-    auto ss = parsesemicolondelimeted(qt->currentText().toStdString(), STRINGDELIMITER);
+    auto ss = parsesemicolondelimeted(qt->currentText(), STRINGDELIMITER);
     auto vW = verbosityDialog->findChild<QListWidget*>("verbosityListWidget");
 
     for (int j = 0; j < vW->count();++j) {
@@ -563,9 +564,9 @@ void MainWindow::deleteQueryTab()
     }
 }
 
-void MainWindow::runQuery() {int index = ui->querytabs->currentIndex();fcbridges[index]->runQuery();}
+void MainWindow::runQuery(Ui::MainWindow* ui, QObject* t) {int index = ui->querytabs->currentIndex();fcbridges[index]->runQuery(ui,t);}
 void MainWindow::logQuery() {int index = ui->querytabs->currentIndex();fcbridges[index]->logQuery();}
-void MainWindow::runandlogQuery() {int index = ui->querytabs->currentIndex(); fcbridges[index]->runandlogQuery();}
+void MainWindow::runandlogQuery(Ui::MainWindow* ui, QObject* t) {int index = ui->querytabs->currentIndex(); fcbridges[index]->runandlogQuery(ui,t);}
 
 void MainWindow::onoutchanged() {
     ui->querytabs->currentWidget()->findChild<QCheckBox*>("outfilecheckbox")->setChecked(true);
@@ -668,28 +669,28 @@ void MainWindow::ongraphfilesbuttonclicked() {
         auto c = ui->querytabs->currentWidget()->findChild<QComboBox*>("graphfilescombo");
         if (c->currentText() != "")
             c->addItem(c->currentText());
-        std::vector<std::string> out =
-            parsesemicolondelimeted(c->currentText().toStdString(), STRINGDELIMITER);
+        QStringList out =
+            parsesemicolondelimeted(c->currentText(), STRINGDELIMITER);
         for (auto f : fileNames)
-            addstring(out,f.toStdString());
-        c->setCurrentText(tosemicolondelimeted(out).c_str());
+            addstring(out,f);
+        c->setCurrentText(tosemicolondelimeted(out));
     }
 
 }
 
 void MainWindow::handleinlinegraphsDialogClose(int result) {
     auto qt = ui->querytabs->currentWidget()->findChild<QComboBox*>("inlinegraphscombo");
-    std::vector<std::string> ss {};
+    QStringList ss {};
     auto igW = inlinegraphsDialog->findChild<QWidget*>("inlinegraphswidget");
 
     if (result == QDialog::Accepted) {
         for (int i = 0; i < igW->children().size(); i++) {
             if (auto te = dynamic_cast<QPlainTextEdit*>(igW->children().at(i)))
-                ss.push_back(te->toPlainText().toStdString());
+                ss.push_back(te->toPlainText());
         }
         auto t = tosemicolondelimeted(ss);
-        qt->addItem(t.c_str());
-        qt->setCurrentText(t.c_str());
+        qt->addItem(t);
+        qt->setCurrentText(t);
     }
     delete igW->layout();
     while (igW->children().size() > 0) {
@@ -706,12 +707,12 @@ void MainWindow::oninlinegraphsbuttonclicked() {
     }
 
     auto qt = ui->querytabs->currentWidget()->findChild<QComboBox*>("inlinegraphscombo");
-    auto ss = parsesemicolondelimeted(qt->currentText().toStdString(), STRINGDELIMITER);
+    auto ss = parsesemicolondelimeted(qt->currentText(), STRINGDELIMITER);
     // auto igW = inlinegraphsDialog->findChild<QWidget*>("inlinegraphswidget");
 
     // igW->layout()->setAlignment(Qt::AlignVCenter);
     for (auto s : ss)
-        inlinegraphsDialog->add(s);
+        inlinegraphsDialog->add(s.toStdString());
 
     inlinegraphsDialog->show();
 }

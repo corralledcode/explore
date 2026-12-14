@@ -25,6 +25,14 @@
 #include <QMessageBox>
 #endif
 #include <iostream>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QProcess>
+#include <QDebug>
+#include <QString>
+#include <QByteArray>
+#include <QMessageBox>
 
 #include "mainwindow.h"
 
@@ -53,146 +61,157 @@ std::string stripspaces( const std::string& in ) {
     return res;
 }
 
-std::vector<std::string> parsesemicolondelimeted(const std::string& input, char delimiter) {
-    std::vector<std::string> result {};
-    std::stringstream ss(input);
+QStringList parsesemicolondelimeted(QString input, char delimiter) {
+    QStringList result {};
+    std::stringstream ss(input.toStdString());
     std::string token;
 
     // Use std::getline to extract tokens separated by the specified delimiter
     while (std::getline(ss, token, delimiter)) {
         token = stripspaces(token);
-        result.push_back(token);
+        result.append(QString::fromStdString(token));
     }
 
-
-    return result;
+    return QStringList::fromList(result);
 }
 
 
 
-std::string fcinstance::parse()
+QStringList fcinstance::parse()
 {
-    std::string out {};
+    QStringList out {};
+    // std::string out {};
 
     // -j
 
     if (setthreadcount)
-        out.append( "-j " + std::to_string(threadcount) + " ");
+        out.append( QString::fromStdString("-j " + std::to_string(threadcount) + " "));
 
     // -r
 
     if (randomizersbool)
         for (auto r : randomizers) {
             if (r.p)
-                out.append( "-r " + r.name + " " + std::to_string(r.dim)
-                    + " p=" + std::to_string(r.edgecnt)
-                        + " " + std::to_string(r.cnt) + " "  );
-            else
-                out.append( "-r " + r.name + " " + std::to_string(r.dim) + " "
-                    + std::to_string(r.edgecnt)
-                        + " " + std::to_string(r.cnt) + " ");
+            {
+                out.append( "-r" );
+                out.append( QString::fromStdString(r.name) );
+                out.append( QString::fromStdString(std::to_string(r.dim) ));
+                out.append(  QString::fromStdString("p=" + std::to_string(r.edgecnt)));
+                out.append( QString::fromStdString(std::to_string(r.cnt)  ));
+            } else
+            {
+                out.append( "-r" );
+                out.append( QString::fromStdString(r.name) );
+                out.append( QString::fromStdString(std::to_string(r.dim) ));
+                out.append(  QString::fromStdString(std::to_string(r.edgecnt)));
+                out.append( QString::fromStdString(std::to_string(r.cnt)  ));
+            }
         }
 
     // -d
 
     for (auto filename : graphfilenames)
-        out.append("-d \"" + filename + "\" ");
+    {
+        out.append("-d");
+        out.append(filename);
+    }
 
     if (inlinegraphs.size() > 0) {
-        out.append("-d ");
+        out.append("-d");
         for (auto inlinegraph : inlinegraphs)
         {
             std::replace(inlinegraph.begin(), inlinegraph.end(), '\n', ' ');
             std::replace(inlinegraph.begin(), inlinegraph.end(), '\r', ' ');
-            out.append("f=\"" + inlinegraph + "\" ");
+            out.append("f=" + inlinegraph);
         }
     }
 
     // -f
 
     if (fingerprint)
-        out.append( "-f all ");
+    {
+        out.append( "-f");
+        out.append("all");
+    }
 
     // -i
 
     if (isomorphisms)
+    {
+        out.append( "-i");
         if (onlysortedisomorphisms)
-            out.append( "-i sorted ");
+            out.append( "sorted");
         else
-            out.append( "-i all ");
+            out.append( "all");
+    }
 
     // -a
 
     if (queries.size() > 0) {
-        out.append( "-a ");
+        out.append( "-a");
         for (auto sp : storedprocedurefilenames)
-            out.append("isp=\"" + sp + "\" ");
+            out.append("isp=" + sp);
         if (!pythonfilenames.empty()) {
-            out.append(" j=1 "); // one thread for Python's GIL to work
+            out.append("j=1"); // one thread for Python's GIL to work
             for (auto py : pythonfilenames)
-                out.append("ipy=\"" + py + "\" ");
+                out.append("ipy=" + py);
         }
         for (int i = 0; i < queries.size()-1; i++) {
-            std::string q {};
+            QString q {};
             auto splitcommand = parsesemicolondelimeted(queries[i],'\n');
             if (splitcommand.size() > 0) {
                 q += splitcommand[0];
                 for (int n = 1; n < splitcommand.size(); n++) {
-#if defined(_WIN32) || defined(_WIN64)
-                    q += " ^\n" + splitcommand[n];
-#else
-                    q += " \\\n" + splitcommand[n];
-#endif
+                    q += " " + splitcommand[n]; // previously had windows/linux cases for caret or backslash followed by newline
 
                 }
             }
-            out.append( "s" + std::to_string(i+1) + "=\"" + q + "\" " );
+            out.append( QString::fromStdString("s" + std::to_string(i+1) + "=" + q.toStdString()));
         }
+        QString outtemp {};
         switch (mt) {
-            case mtbool: out.append("s"); break;
-            case mtdiscrete: out.append("z"); break;
-            case mtcontinuous: out.append("a"); break;
-            case mtset: out.append("e"); break;
-            case mttuple: out.append("p"); break;
-            case mtgraph: out.append("gm"); break;
+            case mtbool: outtemp = "s"; break;
+            case mtdiscrete: outtemp="z"; break;
+            case mtcontinuous: outtemp ="a"; break;
+            case mtset: outtemp="e"; break;
+            case mttuple: outtemp="p"; break;
+            case mtgraph: outtemp="gm"; break;
             default: std::cout << "Unknown measuretype\n";
         }
         if (queries.size() > 1) {
-            out.append( std::to_string(queries.size()+1));
+            outtemp += QString::fromStdString(std::to_string(queries.size()+1));
         }
-        std::string q {};
+        QString q {};
         auto splitcommand = parsesemicolondelimeted(queries[queries.size()-1],'\n');
         if (splitcommand.size() > 0) {
             q += splitcommand[0];
             for (int n = 1; n < splitcommand.size(); n++) {
-#if defined(_WIN32) || defined(_WIN64)
-                q += " ^\n" + splitcommand[n];
-#else
-                q += " \\\n" + splitcommand[n];
-#endif
+                q += " " + splitcommand[n]; // previously had windows/linux cases for caret or backslash followed by newline
             }
         }
-        out.append( "=\"" + q + "\" all " );
+        out.append( outtemp + "=" + q);
+        out.append( "all" );
     }
 
     // -g
 
     if (outfilename.size() > 0) {
-        out.append( "-g o=\"" + outfilename + "\" ");
+        out.append("-g");
+        out.append( "o=" + outfilename );
         if (outoverwrite)
-            out.append( "overwrite ");
+            out.append( "overwrite");
         if (outpassed)
-            out.append( "passed ");
+            out.append( "passed");
     }
 
     // -v
 
     if (verbosityfilenames.size() > 0 || verbositylevels.size() > 0) {
-        out.append("-v ");
+        out.append("-v");
         for (auto v : verbosityfilenames)
-            out.append("i=\"" + v + "\" ");
+            out.append("i=" + v);
         for (auto v : verbositylevels)
-            out.append(v + " ");
+            out.append(v);
 
     }
 
@@ -225,9 +244,9 @@ void fcinstance::reverseparse(const std::string& command) {
                 p = args2[++n];
                 while (n < args2.size() && p.second.size() > 0 && !(p.first == "default" && p.second[0] == '-')) {
                     if (p.first == "f")
-                        inlinegraphs.push_back(p.second);
+                        inlinegraphs.push_back(QString::fromStdString(p.second));
                     if (p.first == "default")
-                        graphfilenames.push_back(p.second);
+                        graphfilenames.push_back(QString::fromStdString(p.second));
                     p = args2[++n];
                 }
                 if (!(p.first == "default" && !p.second.empty() && p.second[0] == '-')) {
@@ -254,7 +273,7 @@ void fcinstance::reverseparse(const std::string& command) {
                             break;
                         if ((args.size() > filenameidx) && (args[filenameidx] != "std::cin")) {
                             std::string filename = args[filenameidx];
-                            graphfilenames.push_back(filename);
+                            graphfilenames.push_back(QString::fromStdString(filename));
                         } else {
                             std::cout << "Using std::cin for input\n"; // recode so this is possible
                         }
@@ -351,38 +370,38 @@ void fcinstance::reverseparse(const std::string& command) {
 
                     if (args2[n].first == "z") {
                         mt = mtdiscrete;
-                        queries[p] = (args2[n].second);
+                        queries[p] = QString::fromStdString(args2[n].second);
                     } else if (args2[n].first[0] == 'a') {
                             mt = mtcontinuous;
-                        queries[p] = (args2[n].second);
+                        queries[p] = QString::fromStdString(args2[n].second);
                         } else if (args2[n].first[0] == 's') {
                             mt = mtbool;
-                            queries[p] = (args2[n].second);
+                            queries[p] = QString::fromStdString(args2[n].second);
                         } else if (args2[n].first[0] == 'p') {
                             mt = mttuple;
-                            queries[p] = (args2[n].second);
+                            queries[p] = QString::fromStdString(args2[n].second);
                         } else if (args2[n].first[0] == 'e') {
                             mt = mtset;
-                            queries[p] = (args2[n].second);
+                            queries[p] = QString::fromStdString(args2[n].second);
                         } else if (args2[n].first[0] == 'c') {
                             mt = mtbool;
-                            queries[p] = (args2[n].second);
+                            queries[p] = QString::fromStdString(args2[n].second);
                         } else if (args2[n].first[0] == 'i' && args2[n].first != "isp" && args2[n].first != "ipy") {
                             mt = mtdiscrete;
-                            queries[p] = (args2[n].second);
+                            queries[p] = QString::fromStdString(args2[n].second);
                         } else if (args2[n].first[0] == 'z') {
                             mt = mtdiscrete;
-                            queries[p] = (args2[n].second);
+                            queries[p] = QString::fromStdString(args2[n].second);
                         } else if (args2[n].first[0] == 'm') {
                             mt = mtcontinuous;
-                            queries[p] = (args2[n].second);
+                            queries[p] = QString::fromStdString(args2[n].second);
                         } else if (args2[n].first == "gm") {
                             mt = mtgraph;
-                            queries[p] = (args2[n].second);
+                            queries[p] = QString::fromStdString(args2[n].second);
                         } else if (args2[n].first == "ipy")
-                            pythonfilenames.push_back(args2[n].second);
+                            pythonfilenames.push_back(QString::fromStdString(args2[n].second));
                         else if (args2[n].first == "isp")
-                            storedprocedurefilenames.push_back(args2[n].second);
+                            storedprocedurefilenames.push_back(QString::fromStdString(args2[n].second));
 
                     n++;
                 }
@@ -393,9 +412,9 @@ void fcinstance::reverseparse(const std::string& command) {
                 ++n;
                 while (n < args2.size() && !(args2[n].first == "default" && args2[n].second.size() > 0 && args2[n].second[0] == '-' )) {
                     if (args2[n].first == "i")
-                        verbosityfilenames.push_back(args2[n].second);
+                        verbosityfilenames.push_back(QString::fromStdString(args2[n].second));
                     else
-                        verbositylevels.push_back(args2[n].second);
+                        verbositylevels.push_back(QString::fromStdString(args2[n].second));
                     n++;
                 }
                 if (n < args2.size()) {
@@ -411,7 +430,7 @@ void fcinstance::reverseparse(const std::string& command) {
                 outpassed = false;
                 while (n < args2.size() && !(args2[n].first == "default" && args2[n].second.size() > 0 && args2[n].second[0] == '-' )) {
                     if (args2[n].first == "o")
-                        outfilename = args2[n].second;
+                        outfilename = QString::fromStdString(args2[n].second);
                     else if (args2[n].first == "default" && args2[n].second == "overwrite")
                             outoverwrite = true;
                     else if (args2[n].first == "default" && args2[n].second == "passed")
@@ -469,51 +488,51 @@ fcinstanceQtbridge::~fcinstanceQtbridge() {
     // }
 }
 
-void fcinstanceQtbridge::setoutfile( const std::string& filename ) {
-    const QString q = filename.c_str();
+void fcinstanceQtbridge::setoutfile( const QString& filename ) {
+    const QString q = filename;
     tab->findChild<QComboBox*>("outfilecombo")->setEditText(q);
     tab->findChild<QCheckBox*>("outfilecheckbox")->setChecked(true);
 }
 
-std::string tosemicolondelimeted( const std::vector<std::string>& parameters ) {
-    std::string out = parameters.size() > 0 ? parameters[0] : "";
-    std::string d = STRINGDELIMITER_STR;
-    std::string dspace = d + " ";
+QString tosemicolondelimeted( const QStringList& parameters ) {
+    QString out = parameters.size() > 0 ? parameters[0] : "";
+    QString d = STRINGDELIMITER_STR;
+    QString dspace = d + " ";
     for (int i = 1; i < parameters.size(); i++)
         out.append( dspace + parameters[i]);
     return out;
 }
 
-void fcinstanceQtbridge::addverbosity( const std::string& vbtoken ) {
-    const QString q = vbtoken.c_str();
+void fcinstanceQtbridge::addverbosity( const QString& vbtoken ) {
+    const QString q = vbtoken;
     QComboBox* cb = tab->findChild<QComboBox*>("verbositycombo");
-    std::vector<std::string> parameters = parsesemicolondelimeted(cb->currentText().toStdString(),STRINGDELIMITER);
-    parameters.push_back(vbtoken);
-    const QString r = tosemicolondelimeted(parameters).c_str();
+    QStringList parameters = parsesemicolondelimeted(cb->currentText(),STRINGDELIMITER);
+    parameters.append(vbtoken);
+    const QString r = tosemicolondelimeted(parameters);
     cb->setEditText(r);
 }
 
-void fcinstanceQtbridge::addstoredprocedurefiles( const std::string& filename ) {
-    const QString q = filename.c_str();
+void fcinstanceQtbridge::addstoredprocedurefiles( const QString& filename ) {
+    const QString q = filename;
     QComboBox* cb = tab->findChild<QComboBox*>("storedprocedurescombo");
-    std::vector<std::string> parameters = parsesemicolondelimeted(cb->currentText().toStdString(),STRINGDELIMITER);
-    parameters.push_back(filename);
-    const QString r = tosemicolondelimeted(parameters).c_str();
+    QStringList parameters = parsesemicolondelimeted(cb->currentText(),STRINGDELIMITER);
+    parameters.append(filename);
+    const QString r = tosemicolondelimeted(parameters);
     cb->setEditText(r);
 }
 
-void fcinstanceQtbridge::addpythonfiles( const std::string& filename ) {
-    const QString q = filename.c_str();
+void fcinstanceQtbridge::addpythonfiles( const QString& filename ) {
+    const QString q = filename;
     QComboBox* cb = tab->findChild<QComboBox*>("pythoncombo");
-    std::vector<std::string> parameters = parsesemicolondelimeted(cb->currentText().toStdString(),STRINGDELIMITER);
-    parameters.push_back(filename);
-    const QString r = tosemicolondelimeted(parameters).c_str();
+    QStringList parameters = parsesemicolondelimeted(cb->currentText(),STRINGDELIMITER);
+    parameters.append(filename);
+    const QString r = tosemicolondelimeted(parameters);
     cb->setEditText(r);
 }
 
 
 
-void removestring( std::vector<std::string>& parameters, const std::string& str ) {
+void removestring( QStringList& parameters, const QString& str ) {
     for (int i = 0; i < parameters.size(); i++) {
         if (parameters[i] == str) {
             parameters.erase(parameters.begin() + i);
@@ -521,57 +540,57 @@ void removestring( std::vector<std::string>& parameters, const std::string& str 
     }
 }
 
-void addstring( std::vector<std::string>& parameters, const std::string& str ) {
+void addstring( QStringList& parameters, const QString& str ) {
     for (int i = 0; i < parameters.size(); i++) {
         if (parameters[i] == str) {
             return;
         }
     }
-    parameters.push_back(str);
+    parameters.append(str);
 }
 
 
-void fcinstanceQtbridge::setquery( const std::string& query ) {fc.queries[GLOBALCRITCOUNT] = query;}
-void fcinstanceQtbridge::setcr1( const std::string& cr1 ) {fc.queries[1] = cr1;}
-void fcinstanceQtbridge::setcr2( const std::string& cr2 ) {fc.queries[2] = cr2;}
-void fcinstanceQtbridge::setcr3( const std::string& cr3 ) {fc.queries[3] = cr3;}
+void fcinstanceQtbridge::setquery( const QString& query ) {fc.queries[GLOBALCRITCOUNT] = query;}
+void fcinstanceQtbridge::setcr1( const QString& cr1 ) {fc.queries[1] = cr1;}
+void fcinstanceQtbridge::setcr2( const QString& cr2 ) {fc.queries[2] = cr2;}
+void fcinstanceQtbridge::setcr3( const QString& cr3 ) {fc.queries[3] = cr3;}
 void fcinstanceQtbridge::setrandomizer( const randomizer& r ) {fc.randomizers.clear(); fc.randomizers.push_back(r);}
 void fcinstanceQtbridge::clearrandomizer() {fc.randomizers.clear();}
-void fcinstanceQtbridge::addinlinegraphs( const std::string& f ) {
-    const QString q = f.c_str();
+void fcinstanceQtbridge::addinlinegraphs( const QString& f ) {
+    const QString q = f;
     QComboBox* cb = tab->findChild<QComboBox*>("inlinegraphscombo");
-    std::vector<std::string> parameters = parsesemicolondelimeted(cb->currentText().toStdString(),';');
+    QStringList parameters = parsesemicolondelimeted(cb->currentText(),';');
     parameters.push_back(f);
-    const QString r = tosemicolondelimeted(parameters).c_str();
+    const QString r = tosemicolondelimeted(parameters);
     cb->setEditText(r);
     tab->findChild<QCheckBox*>("inlinegraphscheckbox")->setChecked(true);
 }
-void fcinstanceQtbridge::removeinlinegraphs( const std::string& f ) {
-    const QString q = f.c_str();
+void fcinstanceQtbridge::removeinlinegraphs( const QString& f ) {
+    const QString q = f;
     QComboBox* cb = tab->findChild<QComboBox*>("inlinegraphscombo");
-    auto v = parsesemicolondelimeted(cb->currentText().toStdString(),STRINGDELIMITER);
-    removestring(v, cb->currentText().toStdString());
-    cb->setCurrentText(tosemicolondelimeted(v).c_str());
+    auto v = parsesemicolondelimeted(cb->currentText(),STRINGDELIMITER);
+    removestring(v, cb->currentText());
+    cb->setCurrentText(tosemicolondelimeted(v));
     tab->findChild<QCheckBox*>("inlinegraphscheckbox")->setChecked(true);
 }
-void fcinstanceQtbridge::addgraphfiles( const std::string& filename ) {
-    const QString q = filename.c_str();
+void fcinstanceQtbridge::addgraphfiles( const QString& filename ) {
+    const QString q = filename;
     QComboBox* cb = tab->findChild<QComboBox*>("graphfilescombo");
-    std::vector<std::string> parameters = parsesemicolondelimeted(cb->currentText().toStdString(),STRINGDELIMITER);
-    parameters.push_back(filename);
-    const QString r = tosemicolondelimeted(parameters).c_str();
+    QStringList parameters = parsesemicolondelimeted(cb->currentText(),STRINGDELIMITER);
+    parameters.append(filename);
+    const QString r = tosemicolondelimeted(parameters);
     cb->setEditText(r);
     tab->findChild<QCheckBox*>("graphfilescheckbox")->setChecked(true);
 }
-void fcinstanceQtbridge::removegraphfiles( const std::string& filename ) {
-    const QString q = filename.c_str();
+void fcinstanceQtbridge::removegraphfiles( const QString& filename ) {
+    const QString q = filename;
     QComboBox* cb = tab->findChild<QComboBox*>("graphfilescombo");
-    auto v = parsesemicolondelimeted(cb->currentText().toStdString(),STRINGDELIMITER);
-    removestring(v, cb->currentText().toStdString());
-    cb->setCurrentText(tosemicolondelimeted(v).c_str());
+    auto v = parsesemicolondelimeted(cb->currentText(),STRINGDELIMITER);
+    removestring(v, cb->currentText());
+    cb->setCurrentText(tosemicolondelimeted(v));
     tab->findChild<QCheckBox*>("graphfilescombo")->setChecked(true);
 }
-void fcinstanceQtbridge::setquerytype( const std::string& mt ) {
+void fcinstanceQtbridge::setquerytype( const QString& mt ) {
     if (mt == "mtbool")
         fc.mt = mtbool;
     else if (mt == "mtdiscrete")
@@ -587,7 +606,7 @@ void fcinstanceQtbridge::setquerytype( const std::string& mt ) {
     else if (mt == "mtstring")
         fc.mt = mtstring;
     else {
-        std::cout << "Unknown measure type " << mt << std::endl;
+        std::cout << "Unknown measure type " << mt.toStdString() << std::endl;
         fc.mt = mtbool;
     }
 
@@ -598,10 +617,10 @@ void fcinstanceQtbridge::passparameterstowidgets() {
     // -r
 
     ui->querytabs->currentWidget()->findChild<QCheckBox*>("randomizercheckbox")->setChecked(!fc.randomizers.empty());
-    std::vector<std::string> allrandomizers {};
+    QStringList allrandomizers {};
     for (auto r : fc.randomizers) {
         ui->querytabs->currentWidget()->findChild<QComboBox*>("randomizercombobox")->setCurrentText(r.name.c_str());
-        allrandomizers.push_back(r.name);
+        allrandomizers.push_back(QString::fromStdString(r.name));
         ui->querytabs->currentWidget()->findChild<QComboBox*>("randomizerdimcombobox")->setCurrentText(std::to_string(r.dim).c_str());
         double edgecount;
         if (r.p) {
@@ -622,14 +641,14 @@ void fcinstanceQtbridge::passparameterstowidgets() {
         ui->querytabs->currentWidget()->findChild<QComboBox*>("randomizercountcombobox")->setCurrentText(std::to_string(r.cnt).c_str());
 
     }
-    ui->querytabs->currentWidget()->findChild<QComboBox*>("randomizercombobox")->setCurrentText(tosemicolondelimeted(allrandomizers).c_str());
+    ui->querytabs->currentWidget()->findChild<QComboBox*>("randomizercombobox")->setCurrentText(tosemicolondelimeted(allrandomizers));
 
     // -d
 
-    ui->querytabs->currentWidget()->findChild<QComboBox*>("graphfilescombo")->setCurrentText(tosemicolondelimeted(fc.graphfilenames).c_str());
+    ui->querytabs->currentWidget()->findChild<QComboBox*>("graphfilescombo")->setCurrentText(tosemicolondelimeted(fc.graphfilenames));
     ui->querytabs->currentWidget()->findChild<QCheckBox*>("graphfilescheckbox")->setChecked(!fc.graphfilenames.empty());
 
-    ui->querytabs->currentWidget()->findChild<QComboBox*>("inlinegraphscombo")->setCurrentText(tosemicolondelimeted(fc.inlinegraphs).c_str());
+    ui->querytabs->currentWidget()->findChild<QComboBox*>("inlinegraphscombo")->setCurrentText(tosemicolondelimeted(fc.inlinegraphs));
     ui->querytabs->currentWidget()->findChild<QCheckBox*>("inlinegraphscheckbox")->setChecked(!fc.inlinegraphs.empty());
 
     // -a
@@ -637,7 +656,7 @@ void fcinstanceQtbridge::passparameterstowidgets() {
     fc.queries.resize(GLOBALCRITCOUNT+1);
 
     int n = 0;
-    std::vector<std::string> newqueries {};
+    QStringList newqueries {};
     newqueries.resize(GLOBALCRITCOUNT);
     for (auto q : fc.queries) {
         if (q != "")
@@ -654,14 +673,14 @@ void fcinstanceQtbridge::passparameterstowidgets() {
     if (n > 0)
         fc.queries[GLOBALCRITCOUNT] = newqueries[n-1];
 
-    ui->querytabs->currentWidget()->findChild<QPlainTextEdit*>("queryedit")->document()->setPlainText(fc.queries[GLOBALCRITCOUNT].c_str());
-    ui->querytabs->currentWidget()->findChild<QPlainTextEdit*>("cr1edit")->document()->setPlainText(fc.queries[0].c_str());
-    ui->querytabs->currentWidget()->findChild<QPlainTextEdit*>("cr2edit")->document()->setPlainText(fc.queries[1].c_str());
-    ui->querytabs->currentWidget()->findChild<QPlainTextEdit*>("cr3edit")->document()->setPlainText(fc.queries[2].c_str());
+    ui->querytabs->currentWidget()->findChild<QPlainTextEdit*>("queryedit")->document()->setPlainText(fc.queries[GLOBALCRITCOUNT]);
+    ui->querytabs->currentWidget()->findChild<QPlainTextEdit*>("cr1edit")->document()->setPlainText(fc.queries[0]);
+    ui->querytabs->currentWidget()->findChild<QPlainTextEdit*>("cr2edit")->document()->setPlainText(fc.queries[1]);
+    ui->querytabs->currentWidget()->findChild<QPlainTextEdit*>("cr3edit")->document()->setPlainText(fc.queries[2]);
     for (auto s : measuretypestrings)
         if (s.second == fc.mt)
             ui->querytabs->currentWidget()->findChild<QComboBox*>("mtcombobox")->setCurrentText(s.first.c_str());
-    std::string temp {};
+    QString temp {};
     for (auto v : fc.verbositylevels) {
         if (temp != "")
             temp.append("; ");
@@ -672,7 +691,7 @@ void fcinstanceQtbridge::passparameterstowidgets() {
             temp.append("; ");
         temp.append("i=\"" + vf+"\"");
     }
-    ui->querytabs->currentWidget()->findChild<QComboBox*>("verbositycombo")->setCurrentText(temp.c_str());
+    ui->querytabs->currentWidget()->findChild<QComboBox*>("verbositycombo")->setCurrentText(temp);
 
     temp.clear();
     for (auto s : fc.storedprocedurefilenames) {
@@ -681,7 +700,7 @@ void fcinstanceQtbridge::passparameterstowidgets() {
         temp.append(s);
     }
 
-    ui->querytabs->currentWidget()->findChild<QComboBox*>("storedprocedurescombo")->setCurrentText(temp.c_str());
+    ui->querytabs->currentWidget()->findChild<QComboBox*>("storedprocedurescombo")->setCurrentText(temp);
 
     temp.clear();
     for (auto s : fc.pythonfilenames) {
@@ -690,14 +709,14 @@ void fcinstanceQtbridge::passparameterstowidgets() {
         temp.append(s);
     }
 
-    ui->querytabs->currentWidget()->findChild<QComboBox*>("pythoncombo")->setCurrentText(temp.c_str());
+    ui->querytabs->currentWidget()->findChild<QComboBox*>("pythoncombo")->setCurrentText(temp);
 
 
     // -g
 
     if (fc.outfilename != "") {
         ui->querytabs->currentWidget()->findChild<QCheckBox*>("outfilecheckbox")->setChecked(true);
-        ui->querytabs->currentWidget()->findChild<QComboBox*>("outfilecombo")->setCurrentText(fc.outfilename.c_str());
+        ui->querytabs->currentWidget()->findChild<QComboBox*>("outfilecombo")->setCurrentText(fc.outfilename);
         ui->querytabs->currentWidget()->findChild<QCheckBox*>("outpassedcheckbox")->setChecked(fc.outpassed);
         ui->querytabs->currentWidget()->findChild<QCheckBox*>("outoverwritecheckbox")->setChecked(fc.outoverwrite);
     } else
@@ -711,30 +730,30 @@ void fcinstanceQtbridge::passparameterstowidgets() {
 void fcinstanceQtbridge::populatefcparameters() {
 
     auto mt = tab->findChild<QComboBox*>("mtcombobox");
-    setquerytype(mt->currentText().toStdString());
+    setquerytype(mt->currentText());
 
-    fc.storedprocedurefilenames = parsesemicolondelimeted(tab->findChild<QComboBox*>("storedprocedurescombo")->currentText().toStdString(),STRINGDELIMITER);
-    fc.pythonfilenames = parsesemicolondelimeted(tab->findChild<QComboBox*>("pythoncombo")->currentText().toStdString(),STRINGDELIMITER);
-    fc.verbositylevels = parsesemicolondelimeted(tab->findChild<QComboBox*>("verbositycombo")->currentText().toStdString(),STRINGDELIMITER); //
+    fc.storedprocedurefilenames = parsesemicolondelimeted(tab->findChild<QComboBox*>("storedprocedurescombo")->currentText(),STRINGDELIMITER);
+    fc.pythonfilenames = parsesemicolondelimeted(tab->findChild<QComboBox*>("pythoncombo")->currentText(),STRINGDELIMITER);
+    fc.verbositylevels = parsesemicolondelimeted(tab->findChild<QComboBox*>("verbositycombo")->currentText(),STRINGDELIMITER); //
     if (tab->findChild<QCheckBox*>("graphfilescheckbox")->isChecked()) {
-        fc.graphfilenames = parsesemicolondelimeted(tab->findChild<QComboBox*>("graphfilescombo")->currentText().toStdString(),STRINGDELIMITER);
+        fc.graphfilenames = parsesemicolondelimeted(tab->findChild<QComboBox*>("graphfilescombo")->currentText(),STRINGDELIMITER);
         for (auto f : fc.graphfilenames) {
-            tab->findChild<QComboBox*>("graphfilescombo")->addItem(f.c_str());
+            tab->findChild<QComboBox*>("graphfilescombo")->addItem(f);
         }
     } else
         fc.graphfilenames.clear();
     if (tab->findChild<QCheckBox*>("inlinegraphscheckbox")->isChecked()) {
         for (auto f : fc.inlinegraphs) {
-            tab->findChild<QComboBox*>("inlinegraphscombo")->addItem(f.c_str());
+            tab->findChild<QComboBox*>("inlinegraphscombo")->addItem(f);
         }
-        fc.inlinegraphs = parsesemicolondelimeted(tab->findChild<QComboBox*>("inlinegraphscombo")->currentText().toStdString(),STRINGDELIMITER);
+        fc.inlinegraphs = parsesemicolondelimeted(tab->findChild<QComboBox*>("inlinegraphscombo")->currentText(),STRINGDELIMITER);
     } else
         fc.inlinegraphs.clear();
     if (tab->findChild<QCheckBox*>("outfilecheckbox")->isChecked()) {
-        fc.outfilename = tab->findChild<QComboBox*>("outfilecombo")->currentText().toStdString();
+        fc.outfilename = tab->findChild<QComboBox*>("outfilecombo")->currentText();
         fc.outoverwrite = tab->findChild<QCheckBox*>("outoverwritecheckbox")->isChecked();
         fc.outpassed = tab->findChild<QCheckBox*>("outpassedcheckbox")->isChecked();
-        tab->findChild<QComboBox*>("outfilecombo")->addItem(fc.outfilename.c_str());
+        tab->findChild<QComboBox*>("outfilecombo")->addItem(fc.outfilename);
     } else
         fc.outfilename.clear();
     fc.randomizersbool = tab->findChild<QCheckBox*>("randomizercheckbox")->isChecked();
@@ -756,41 +775,41 @@ void fcinstanceQtbridge::populatefcparameters() {
     auto cr1 = tab->findChild<QPlainTextEdit*>("cr1edit")->toPlainText().toStdString();
     auto cr2 = tab->findChild<QPlainTextEdit*>("cr2edit")->toPlainText().toStdString();
     auto cr3 = tab->findChild<QPlainTextEdit*>("cr3edit")->toPlainText().toStdString();
-    auto query = tab->findChild<QPlainTextEdit*>("queryedit")->toPlainText().toStdString();
+    auto query = tab->findChild<QPlainTextEdit*>("queryedit")->toPlainText();
 
     fc.queries.clear();
     if (cr1 != "") {
-        std::string s {};
+        QString s {};
         for (auto c : cr1)
             if (c == '"')
-                s.append("\\\"");
+                s.append("\"");
             else
                 s.push_back(c);
         fc.queries.push_back(s);
     }
     if (cr2 != "") {
-        std::string s {};
+        QString s {};
         for (auto c : cr2)
             if (c == '"')
-                s.append("\\\"");
+                s.append("\"");
             else
                 s.push_back(c);
         fc.queries.push_back(s);
     }
     if (cr3 != "") {
-        std::string s {};
+        QString s {};
         for (auto c : cr3)
             if (c == '"')
-                s.append("\\\"");
+                s.append("\"");
             else
                 s.push_back(c);
         fc.queries.push_back(s);
     }
     if (query != "") {
-        std::string s {};
+        QString s {};
         for (auto c : query)
             if (c == '"')
-                s.append("\\\"");
+                s.append("\"");
             else
                 s.push_back(c);
         fc.queries.push_back(s);
@@ -830,8 +849,8 @@ int fcinstanceQtbridge::logQuerypostpopulate() {
     // Append a new line of data
 
 
-    std::string comment = tab->findChild<QPlainTextEdit*>("commenttextedit")->toPlainText().toStdString();
-    std::string newcomment = "";
+    QString comment = tab->findChild<QPlainTextEdit*>("commenttextedit")->toPlainText();
+    QString newcomment = "";
     if (comment != "") {
         auto splitcomment = parsesemicolondelimeted(comment,'\n');
         for (auto c : splitcomment) {
@@ -842,10 +861,12 @@ int fcinstanceQtbridge::logQuerypostpopulate() {
 #endif
         }
     }
-    std::string newcommand = FLAGCALCINVOKE;
-    newcommand = newcommand + " " + fc.parse() + "\n";
-    ofs << newcomment;
-    ofs << newcommand;
+    QString newcommand = QString::fromStdString(FLAGCALCINVOKE);
+    for (auto s : fc.parse())
+        newcommand = newcommand + " " + s;
+    newcommand = newcommand + "\n";
+    ofs << newcomment.toStdString();
+    ofs << newcommand.toStdString();
     if (comment != "")
         ofs << std::endl;
 
@@ -854,19 +875,20 @@ int fcinstanceQtbridge::logQuerypostpopulate() {
     return 0;
 }
 
-int fcinstanceQtbridge::runandlogQuery() {
+int fcinstanceQtbridge::runandlogQuery(Ui::MainWindow* ui, QObject* t) {
     populatefcparameters();
-    int i = runQuerypostpopulate();
+    int i = runQuerypostpopulate(ui,t);
     int j = logQuerypostpopulate();
     return i || j;
 }
 
-int fcinstanceQtbridge::runQuery() {
+int fcinstanceQtbridge::runQuery(Ui::MainWindow* ui, QObject* t) {
 
     // populate fc parameters
 
     populatefcparameters();
-    return runQuerypostpopulate();
+
+    return runQuerypostpopulate(ui,t);
 }
 
 std::string removebackspacesfromtext( const std::string& s) {
@@ -881,7 +903,7 @@ std::string removebackspacesfromtext( const std::string& s) {
 }
 
 
-#if defined(_WIN32) || defined(_WIN64)
+// #if defined(_WIN32) || defined(_WIN64)
 
 QString expandTildePath(const QString &path) {
     if (path == "~") {
@@ -894,18 +916,20 @@ QString expandTildePath(const QString &path) {
     return path;
 }
 
-std::string ExecCmd(const std::string& flagcalcexecutablepath, const std::string& flagcalcexecutablename,
-                    const std::string& flagcalcarguments, const std::string& defaultdirectory)
+void ExecCmd( Ui::MainWindow* ui, QObject* t, const std::string& flagcalcexecutablepath, const std::string& flagcalcexecutablename,
+                    const QStringList& flagcalcarguments, const std::string& defaultdirectory)
 {
 
-    QString exePath = expandTildePath(QString::fromStdString(flagcalcexecutablepath)) + "\\" + QString::fromStdString(flagcalcexecutablename);
+
+    QString exePath = expandTildePath(QString::fromStdString(flagcalcexecutablepath)) + "/" + QString::fromStdString(flagcalcexecutablename);
 
     // Verify the file exists before attempting to launch
     if (!QFileInfo::exists(exePath)) {
-        return "Backend executable not found at: " + exePath.toStdString();
+        QMessageBox::critical(nullptr, "Command Error", "Backend executable not found at: " + exePath);
+        return;
     }
-
-    auto *process = new QProcess(nullptr);
+    // ui->RunQueryButton->setEnabled(false);
+    auto *process = new QProcess(t);
 
     // Optional: Set the working directory to the folder containing the .exe
     // (Helpful if the pre-built .exe looks for config/data files in its own folder)
@@ -920,24 +944,73 @@ std::string ExecCmd(const std::string& flagcalcexecutablepath, const std::string
         qDebug() << "Finished with exit code:" << exitCode;
         process->deleteLater(); // Must delete manually since there is no parent
     });
-
-    QObject::connect(process, &QProcess::errorOccurred, [process](QProcess::ProcessError error) {
-        qCritical() << "Error:" << error << process->errorString();
-        process->deleteLater(); // Clean up on startup failure too
-    });
 */
-    QStringList args = QProcess::splitCommand(QString::fromStdString(flagcalcarguments));
-    process->start(exePath, args );
+    // 1. Append stderr chunks as they arrive
+    auto errorBuffer = QSharedPointer<QString>::create();
+    QObject::connect(process, &QProcess::readyReadStandardError, [process, errorBuffer]() {
+        *errorBuffer += QString::fromLocal8Bit(process->readAllStandardError());
+    });
 
-    process->waitForFinished(-1); // -1 = wait indefinitely (blocks the UI if called on main thread!)
+    // Optional: Clean up when done
+    QObject::connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            process, &QProcess::deleteLater);
 
-    auto res = QString::fromLocal8Bit(process->readAllStandardOutput());
-    // QMessageBox::critical(nullptr, "Process Error", process->errorString());
+    QObject::connect(process, &QProcess::finished, t, [t, process, errorBuffer, ui](int exitCode, QProcess::ExitStatus status) {
 
-    return res.toStdString();
+
+        auto textedit = ui->outputtextedit;
+
+        std::ofstream ofs;
+        auto fn = ui->outputfilecombobox->currentText().toStdString();
+        if (fn != "") {
+            ofs.open(fn, std::ios::app);;
+
+            if (!ofs.is_open()) {
+                std::cerr << "Error: Could not open the file " << fn << std::endl;
+            }
+        }
+
+        auto res = QString::fromLocal8Bit(process->readAllStandardOutput());
+
+        if (!errorBuffer->isEmpty()) {
+            QMessageBox::critical(nullptr, "Command Error", *errorBuffer);
+        }
+
+
+        textedit->appendPlainText(res);
+        // if (ofs.is_open()) {
+            // ofs << buffer.data();
+        // }
+        if (ofs.is_open()) {
+            ofs << res.toStdString();
+        }
+
+        // std::cout << result << std::endl;
+
+        // Close the pipe and get the exit status
+        // #if defined(_WIN32) || defined(_WIN64)
+        //
+        // #else
+        // int status = pclose(pipe);
+        // #endif
+
+        // Optional: Check the exit status if needed
+        // if (status == -1) { /* Handle error closing pipe */ }
+
+        if (ofs.is_open())
+            ofs.close();
+
+
+                process->deleteLater();
+    });
+
+    process->start(exePath, flagcalcarguments );
+
+    // process->waitForFinished(-1); // -1 = wait indefinitely (blocks the UI if called on main thread!)
+
 }
 
-
+/*
 std::string ExecCmd_old(const std::string& cmd,
     const std::string& workingdirectory) {
     HANDLE hReadPipe, hWritePipe;
@@ -1014,12 +1087,12 @@ std::string ExecCmd_old(const std::string& cmd,
     CloseHandle(hReadPipe);
 
     return output;
-}
+}*/
 
-#endif
+// #endif
 
 
-int fcinstanceQtbridge::runQuerypostpopulate() {
+int fcinstanceQtbridge::runQuerypostpopulate(Ui::MainWindow* ui, QObject* t) {
 
 
     auto parameters = "r";
@@ -1029,37 +1102,31 @@ int fcinstanceQtbridge::runQuerypostpopulate() {
     char cdworkingdirstring[1024] = "cd ";
     strcat(cdworkingdirstring,DEFAULTDIRECTORY.c_str());
 
-#if defined(_WIN32) || defined(_WIN64)
+// #if defined(_WIN32) || defined(_WIN64)
 
     auto flagcalcexecutablepath = FLAGCALCEXECUTABLEPATH;
     auto flagcalcexecutablename = FLAGCALCEXECUTABLENAME;
     auto defaultdirectory = DEFAULTDIRECTORY;
-    std::string result = ExecCmd( flagcalcexecutablepath.c_str(), flagcalcexecutablename.c_str(),
-                                  fc.parse().c_str(), defaultdirectory.c_str());
+    ExecCmd( ui, t, flagcalcexecutablepath.c_str(), flagcalcexecutablename.c_str(),
+                                  fc.parse(), defaultdirectory.c_str());
 
-    auto executable = FLAGCALCEXECUTABLEPATH + "\\" + FLAGCALCEXECUTABLENAME;
-    int len = snprintf(command, sizeof(command),"%s %s", executable.c_str(), fc.parse().c_str() );
-#else
-    auto executable = FLAGCALCEXECUTABLEPATH + "/" + FLAGCALCEXECUTABLENAME;
-    int len = snprintf(command, sizeof(command),"%s; %s %s", cdworkingdirstring, executable.c_str(), fc.parse().c_str() );
-#endif
-
-
-    if (len >= CMDLINEMAXLENGTH) {
-        throw std::runtime_error("command too long");
-    }
+// #else
+    // auto executable = FLAGCALCEXECUTABLEPATH + "/" + FLAGCALCEXECUTABLENAME;
+    // int len = snprintf(command, sizeof(command),"%s; %s %s", cdworkingdirstring, executable.c_str(), fc.parse().c_str() );
+// #endif
 
     // QApplication::setOverrideCursor(Qt::WaitCursor);
     // QApplication::processEvents();
 
-#if defined(_WIN32) || defined(_WIN64)
+// #if defined(_WIN32) || defined(_WIN64)
 
     // std::string result = ExecCmd(command, DEFAULTDIRECTORY);
 
 
-#else
+// #else
     // std::cout << command << std::endl;
 
+    /*
     FILE* pipe = popen(command, parameters);
 
     if (!pipe) {
@@ -1078,44 +1145,9 @@ int fcinstanceQtbridge::runQuerypostpopulate() {
         result += newbufferdata;
         // result += buffer.data();
         // textedit->appendPlainText(buffer.data());
-    }
-#endif
+    } */
+// #endif
 
-    auto textedit = ui->outputtextedit;
-
-    std::ofstream ofs;
-    auto fn = ui->outputfilecombobox->currentText().toStdString();
-    if (fn != "") {
-        ofs.open(fn, std::ios::app);;
-
-        if (!ofs.is_open()) {
-            std::cerr << "Error: Could not open the file " << fn << std::endl;
-        }
-    }
-
-
-    textedit->appendPlainText(result.c_str());
-    // if (ofs.is_open()) {
-        // ofs << buffer.data();
-    // }
-    if (ofs.is_open()) {
-        ofs << result;
-    }
-
-    // std::cout << result << std::endl;
-
-    // Close the pipe and get the exit status
-#if defined(_WIN32) || defined(_WIN64)
-    //
-#else
-    int status = pclose(pipe);
-#endif
-
-    // Optional: Check the exit status if needed
-    // if (status == -1) { /* Handle error closing pipe */ }
-
-    if (ofs.is_open())
-        ofs.close();
 
     return 0;
 }

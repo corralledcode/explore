@@ -154,7 +154,10 @@ inline const std::vector<std::string> measures
     "e2eadjs", "Epathss", "Pathsusingvsets", "Maps", "Gpathss", "Chip", "Chigreedyp", "Sp",
     "nwalksbetweenp", "Connv", "Connmatrix", "Subp", "CUDAnwalksbetweenp", "CUDAconnv",
         "GraphonVEg","SubgraphonUg","Gg",
-    "embedsgenerousc", "embedst", "embedsgeneroust"};
+    "embedsgenerousc", "embedst", "embedsgeneroust",
+    "hasminorc", "hastopologicalminorc", "hastopologicalminorc4",
+    "Lovaszthetam","randomt","roundt","nWalksvs","Pathp", "Reversep", "Tallyp", "Flattenp",
+    "Complementg","Closureg","SubgraphonVEg","Kg","Ig","Cg","pPartiteg"};
 
 inline void openexternaleditor( QObject* sender, const QString& fn ) {
     QProcess *process = new QProcess(sender);

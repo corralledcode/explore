@@ -19,21 +19,21 @@ struct randomizer {
     LONGINT cnt;
 };
 
-std::vector<std::string> parsesemicolondelimeted(const std::string& input, char delimiter);
+QStringList parsesemicolondelimeted(QString input, char delimiter);
 void removestring( std::vector<std::string>& parameters, const std::string& str );
-void addstring( std::vector<std::string>& parameters, const std::string& str );
-std::string tosemicolondelimeted( const std::vector<std::string>& parameters );
+void addstring( QStringList& parameters, const QString& str );
+QString tosemicolondelimeted( const QStringList& parameters );
 
 class fcinstance {
 public:
-    std::vector<std::string> storedprocedurefilenames {};
-    std::vector<std::string> pythonfilenames {};
-    std::string outfilename;
+    QStringList storedprocedurefilenames {};
+    QStringList pythonfilenames {};
+    QString outfilename;
     bool outoverwrite;
     bool outpassed; // if wished, set default check state in Qt
-    std::string outputfilename;
-    std::vector<std::string> graphfilenames {};
-    std::vector<std::string> inlinegraphs {};
+    QString outputfilename;
+    QStringList graphfilenames {};
+    QStringList inlinegraphs {};
 
     int threadcount = 0;
     bool setthreadcount = false;
@@ -42,17 +42,17 @@ public:
     bool isomorphisms = false;
     bool onlysortedisomorphisms = true;
 
-    std::vector<std::string> verbositylevels {};
-    std::vector<std::string> verbosityfilenames {};
+    QStringList verbositylevels {};
+    QStringList verbosityfilenames {};
 
 
     bool randomizersbool = false;
     std::vector<randomizer> randomizers {};
 
-    std::vector<std::string> queries {};
+    QStringList queries {};
     measuretype mt;
 
-    std::string parse();
+    QStringList parse();
     void reverseparse(const std::string&);
 };
 
@@ -72,32 +72,32 @@ class fcinstanceQtbridge {
 
     void passparameterstowidgets();
 
-    void addstoredprocedurefiles( const std::string& filename );
-    void removestoredprocedurefiles( const std::string& filename );
-    void addpythonfiles( const std::string& filename );
-    void removepythonfiles( const std::string& filename );
-    void addgraphfiles( const std::string& filename );
-    void removegraphfiles( const std::string& filename );
-    void addinlinegraphs( const std::string& filename );
-    void removeinlinegraphs( const std::string& filename );
-    void setquery( const std::string& query );
-    void setcr1( const std::string& cr1 );
-    void setcr2( const std::string& cr2 );
-    void setcr3( const std::string& cr3 );
+    void addstoredprocedurefiles( const QString& filename );
+    void removestoredprocedurefiles( const QString& filename );
+    void addpythonfiles( const QString& filename );
+    void removepythonfiles( const QString& filename );
+    void addgraphfiles( const QString& filename );
+    void removegraphfiles( const QString& filename );
+    void addinlinegraphs( const QString& filename );
+    void removeinlinegraphs( const QString& filename );
+    void setquery( const QString& query );
+    void setcr1( const QString& cr1 );
+    void setcr2( const QString& cr2 );
+    void setcr3( const QString& cr3 );
     void setrandomizer( const randomizer& r );
     void clearrandomizer();
-    void addverbosity( const std::string& name );
-    void removeverbosity( const std::string& name );
-    void addverbosityfile( const std::string& filename );
-    void removeverbosityfile( const std::string& filename );
-    void setquerytype( const std::string& mt );
+    void addverbosity( const QString& name );
+    void removeverbosity( const QString& name );
+    void addverbosityfile( const QString& filename );
+    void removeverbosityfile( const QString& filename );
+    void setquerytype( const QString& mt );
     void populatefcparameters();
-    void setoutfile( const std::string& filename );
-    int runQuerypostpopulate();
+    void setoutfile( const QString& filename );
+    int runQuerypostpopulate(Ui::MainWindow* ui, QObject* t);
     int logQuerypostpopulate();
-    int runQuery();
+    int runQuery(Ui::MainWindow* ui, QObject* t);
     int logQuery();
-    int runandlogQuery();
+    int runandlogQuery(Ui::MainWindow* ui, QObject* t);
 
 
 };

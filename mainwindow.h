@@ -28,9 +28,9 @@ public:
     void deleteQueryTab();
     std::vector<fcinstanceQtbridge*> fcbridges {};
     std::string outputfilename {};
-    void runQuery();
+    void runQuery(Ui::MainWindow* ui, QObject* t);
     void logQuery();
-    void runandlogQuery();
+    void runandlogQuery(Ui::MainWindow* ui, QObject* t);
     MainWindow(fcinstance fcin, QWidget *parent = nullptr);
     ~MainWindow();
     int currentfcindex = 0;

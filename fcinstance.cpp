@@ -101,7 +101,11 @@ std::string fcinstance::parse()
     if (inlinegraphs.size() > 0) {
         out.append("-d ");
         for (auto inlinegraph : inlinegraphs)
+        {
+            std::replace(inlinegraph.begin(), inlinegraph.end(), '\n', ' ');
+            std::replace(inlinegraph.begin(), inlinegraph.end(), '\r', ' ');
             out.append("f=\"" + inlinegraph + "\" ");
+        }
     }
 
     // -f

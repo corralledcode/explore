@@ -895,7 +895,10 @@ int fcinstanceQtbridge::logQuerypostpopulate() {
     }
     QString newcommand = QString::fromStdString(FLAGCALCINVOKE);
     for (auto s : fc.parse())
-        newcommand = newcommand + " " + s;
+    {
+        s.replace("\"", "\\\"");
+        newcommand = newcommand + " \"" + s + "\"";
+    }
     newcommand = newcommand + "\n";
     ofs << newcomment.toStdString();
     ofs << newcommand.toStdString();

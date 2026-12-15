@@ -57,7 +57,9 @@ private slots:
 
     void onoutchanged();
     void onoutfilecheckboxchanged(bool clicked);
-
+    void onfpnotestingradioToggled(bool clicked);
+    void onfppresortradioToggled(bool clicked);
+    void onfppostsortradioToggled(bool clicked);
     void onquerycriteditcursorpositionchanged();
     void onquerycritedittextchanged();
 
@@ -89,6 +91,10 @@ private slots:
     void onrunbuttonClicked();
     void onoutputfilecomboboxchanged();
     void onoutfileopenbuttonClicked();
+
+    void onfpnotestingradioClicked();
+    void onfppresortradioClicked();
+    void onfppostsortradioClicked();
 
     void onmovequerybuttonClicked();
 

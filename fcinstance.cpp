@@ -9,6 +9,7 @@
 #include <QProcess>
 #include <iostream>
 #include <fstream>
+#include <QRadioButton>
 #include <string>
 #include <sstream>
 #include <vector>
@@ -128,7 +129,7 @@ QStringList fcinstance::parse()
 
     // -f
 
-    if (fingerprint)
+    if (fingerprint && prefingerprint)
     {
         out.append( "-f");
         out.append("all");
@@ -136,10 +137,10 @@ QStringList fcinstance::parse()
 
     // -i
 
-    if (isomorphisms)
+    if (automorphisms && prefingerprint)
     {
         out.append( "-i");
-        if (onlysortedisomorphisms)
+        if (fpsorted)
             out.append( "sorted");
         else
             out.append( "all");
@@ -190,8 +191,34 @@ QStringList fcinstance::parse()
             }
         }
         out.append( outtemp + "=" + q);
-        out.append( "all" );
+        if (fingerprint && prefingerprint && fpsorted)
+            out.append( "sorted");
+        else
+            out.append( "all" );
     }
+
+    // -f (after querying)
+
+    if (fingerprint && postfingerprint)
+    {
+        out.append( "-f");
+        if (fppassed)
+            out.append("passed");
+        else
+            out.append("all");
+    }
+
+    // -i
+
+    if (automorphisms && postfingerprint)
+    {
+        out.append( "-i");
+        if (fppassed)
+            out.append( "passed");
+        else
+            out.append( "all");
+    }
+
 
     // -g
 
@@ -769,7 +796,12 @@ void fcinstanceQtbridge::populatefcparameters() {
         clearrandomizer();
 
     }
-
+    fc.fingerprint = !tab->findChild<QRadioButton*>("fpnotestingradio")->isChecked();
+    fc.prefingerprint = tab->findChild<QRadioButton*>("fppresortradio")->isChecked();
+    fc.postfingerprint = tab->findChild<QRadioButton*>("fppostsortradio")->isChecked();
+    fc.fppassed = tab->findChild<QCheckBox*>("fppassedcheckbox")->isChecked();
+    fc.fpsorted = tab->findChild<QCheckBox*>("fppassedcheckbox")->isChecked();
+    fc.automorphisms = tab->findChild<QCheckBox*>("automorphismscheckbox")->isChecked();
 
 
     auto cr1 = tab->findChild<QPlainTextEdit*>("cr1edit")->toPlainText().toStdString();

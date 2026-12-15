@@ -39,8 +39,11 @@ public:
     bool setthreadcount = false;
 
     bool fingerprint = false;
-    bool isomorphisms = false;
-    bool onlysortedisomorphisms = true;
+    bool prefingerprint = false;
+    bool postfingerprint = false;
+    bool automorphisms = false;
+    bool fpsorted = true;
+    bool fppassed = true;
 
     QStringList verbositylevels {};
     QStringList verbosityfilenames {};

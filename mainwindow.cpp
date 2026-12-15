@@ -4,6 +4,7 @@
 #include "./ui_verbositydialog.h"
 #include <QFileDialog>
 #include <QLayout>
+#include <QRadioButton>
 #include <iostream>
 #include <fstream>
 #include <string>
@@ -349,6 +350,42 @@ void MainWindow::onoutfilebuttonClicked() {
     }
 }
 
+void MainWindow::onfpnotestingradioToggled(bool clicked) {
+    ui->querytabs->currentWidget()->findChild<QCheckBox*>("fpsortedcheckbox")->setEnabled(!clicked);
+    ui->querytabs->currentWidget()->findChild<QCheckBox*>("fppassedcheckbox")->setEnabled(!clicked);
+}
+
+void MainWindow::onfppresortradioToggled(bool clicked) {
+    ui->querytabs->currentWidget()->findChild<QCheckBox*>("fpsortedcheckbox")->setEnabled(clicked);
+    ui->querytabs->currentWidget()->findChild<QCheckBox*>("fppassedcheckbox")->setEnabled(!clicked);
+}
+
+void MainWindow::onfppostsortradioToggled(bool clicked) {
+    ui->querytabs->currentWidget()->findChild<QCheckBox*>("fpsortedcheckbox")->setEnabled(clicked);
+    ui->querytabs->currentWidget()->findChild<QCheckBox*>("fppassedcheckbox")->setEnabled(clicked);
+}
+
+void MainWindow::onfpnotestingradioClicked() {
+    ui->querytabs->currentWidget()->findChild<QRadioButton*>("fpnotestingradio")->setChecked(true);
+    ui->querytabs->currentWidget()->findChild<QRadioButton*>("fppresortradio")->setChecked(false);
+    ui->querytabs->currentWidget()->findChild<QRadioButton*>("fppostsortradio")->setChecked(false);
+}
+
+void MainWindow::onfppresortradioClicked() {
+    ui->querytabs->currentWidget()->findChild<QRadioButton*>("fpnotestingradio")->setChecked(false);
+    ui->querytabs->currentWidget()->findChild<QRadioButton*>("fppresortradio")->setChecked(true);
+    ui->querytabs->currentWidget()->findChild<QRadioButton*>("fppostsortradio")->setChecked(false);
+}
+
+void MainWindow::onfppostsortradioClicked()
+{
+    ui->querytabs->currentWidget()->findChild<QRadioButton*>("fpnotestingradio")->setChecked(false);
+    ui->querytabs->currentWidget()->findChild<QRadioButton*>("fppresortradio")->setChecked(false);
+    ui->querytabs->currentWidget()->findChild<QRadioButton*>("fppostsortradio")->setChecked(true);
+}
+
+
+
 void MainWindow::handleverbosityDialogClose(int result) {
     auto qt = ui->querytabs->currentWidget()->findChild<QComboBox*>("verbositycombo");
     QStringList ss {};
@@ -490,6 +527,11 @@ void MainWindow::addNewQueryTab(const bool duplicate)
     connect(newPage->findChild<QComboBox*>("outfilecombo"), &QComboBox::currentTextChanged, this, &MainWindow::onoutchanged);
     connect(newPage->findChild<QCheckBox*>("outfilecheckbox"), &QCheckBox::checkStateChanged, this, &MainWindow::onoutfilecheckboxchanged);
 
+    connect(newPage->findChild<QRadioButton*>("fpnotestingradio"), &QRadioButton::toggled, this, &MainWindow::onfpnotestingradioToggled);
+    connect(newPage->findChild<QRadioButton*>("fppresortradio"), &QRadioButton::toggled, this, &MainWindow::onfppresortradioToggled);
+    connect(newPage->findChild<QRadioButton*>("fppostsortradio"), &QRadioButton::toggled, this, &MainWindow::onfppostsortradioToggled);
+
+
     onoutfilecheckboxchanged(false);
     // auto q = newPage->findChild<QPlainTextEdit*>("queryedit");
     // auto cr1 = newPage->findChild<QPlainTextEdit*>("cr1edit");
@@ -521,6 +563,11 @@ void MainWindow::addNewQueryTab(const bool duplicate)
     connect( newPage->findChild<QToolButton*>("graphfilesbutton"), &QToolButton::clicked, this, &MainWindow::ongraphfilesbuttonclicked);
     connect( newPage->findChild<QToolButton*>("inlinegraphsbutton"), &QToolButton::clicked, this, &MainWindow::oninlinegraphsbuttonclicked);
 
+    connect(newPage->findChild<QRadioButton*>("fpnotestingradio"), &QRadioButton::clicked, this, &MainWindow::onfpnotestingradioClicked);
+    connect(newPage->findChild<QRadioButton*>("fppresortradio"), &QRadioButton::clicked, this, &MainWindow::onfppresortradioClicked);
+    connect(newPage->findChild<QRadioButton*>("fppostsortradio"), &QRadioButton::clicked, this, &MainWindow::onfppostsortradioClicked);
+
+
     // now copy oldpage values to newpage
 
     if (duplicate && oldpage) {
@@ -538,6 +585,13 @@ void MainWindow::addNewQueryTab(const bool duplicate)
         newPage->findChild<QCheckBox*>("outfilecheckbox")->setCheckState(oldpage->findChild<QCheckBox*>("outfilecheckbox")->checkState());
         newPage->findChild<QCheckBox*>("outpassedcheckbox")->setCheckState(oldpage->findChild<QCheckBox*>("outpassedcheckbox")->checkState());
         newPage->findChild<QCheckBox*>("outoverwritecheckbox")->setCheckState(oldpage->findChild<QCheckBox*>("outoverwritecheckbox")->checkState());
+
+        newPage->findChild<QRadioButton*>("fpnotestingradio")->setChecked(oldpage->findChild<QRadioButton*>("fpnotestingradio")->isChecked());
+        newPage->findChild<QRadioButton*>("fppresortradio")->setChecked(oldpage->findChild<QRadioButton*>("fppresortradio")->isChecked());
+        newPage->findChild<QRadioButton*>("fppostsortradio")->setChecked(oldpage->findChild<QRadioButton*>("fppostsortradio")->isChecked());
+        newPage->findChild<QCheckBox*>("fppassedcheckbox")->setCheckState(oldpage->findChild<QCheckBox*>("fppassedcheckbox")->checkState());
+        newPage->findChild<QCheckBox*>("fpsortedcheckbox")->setCheckState(oldpage->findChild<QCheckBox*>("fpsortedcheckbox")->checkState());
+
         newPage->findChild<QComboBox*>("storedprocedurescombo")->setCurrentText(oldpage->findChild<QComboBox*>("storedprocedurescombo")->currentText());
         newPage->findChild<QComboBox*>("pythoncombo")->setCurrentText(oldpage->findChild<QComboBox*>("pythoncombo")->currentText());
         newPage->findChild<QComboBox*>("verbositycombo")->setCurrentText(oldpage->findChild<QComboBox*>("verbositycombo")->currentText());

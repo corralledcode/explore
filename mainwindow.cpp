@@ -273,7 +273,7 @@ void MainWindow::onstoredproceduresbuttonClicked() {
     auto fileNames = QFileDialog::getOpenFileNames(this,
                                                     tr("Open stored procedure(s)"), // Dialog title
                                                     DEFAULTDIRECTORY.c_str(),     // Default directory
-                                                    tr("Stored procedure files (*.dat);;All files (*.*)"));
+                                                    tr("Stored procedure files (*.dat *.fcp);;All files (*.*)"));
     if (!fileNames.isEmpty()) {
         auto c = ui->querytabs->currentWidget()->findChild<QComboBox*>("storedprocedurescombo");
         if (c->currentText() != "")
@@ -333,7 +333,7 @@ void MainWindow::onoutfilebuttonClicked() {
             this,
             tr("Choose a file to overwrite, append or create a new graph output file"),
             DEFAULTDIRECTORY.c_str(),
-            tr("Graph data files (*.dat);;All Files (*.*)"),
+            tr("Graph data files (*.dat *.fcg);;All Files (*.*)"),
             nullptr
             );
     else
@@ -341,7 +341,7 @@ void MainWindow::onoutfilebuttonClicked() {
             this,
             tr("Choose a file to overwrite, append or create a new graph output file"),
             DEFAULTDIRECTORY.c_str(),
-            tr("Graph data files (*.dat);;All Files (*.*)"),
+            tr("Graph data files (*.dat *.fcg);;All Files (*.*)"),
             nullptr,
             QFileDialog::DontConfirmOverwrite
             );
@@ -440,7 +440,7 @@ void MainWindow::onoutputfilebuttonClicked() {
     QString fileName = QFileDialog::getSaveFileName(this,
                                             tr("Choose output file"), // Dialog title
                                             DEFAULTDIRECTORY.c_str(),     // Default directory
-                                            tr("Output files (*.dat);;All files (*.*)"));
+                                            tr("Output files (*.dat *.out);;All files (*.*)"));
     if (!fileName.isEmpty()) {
         outputfilename = fileName.toStdString();
         ui->outputfilecombobox->setCurrentText(outputfilename.c_str());
@@ -718,7 +718,7 @@ void MainWindow::ongraphfilesbuttonclicked() {
     auto fileNames = QFileDialog::getOpenFileNames(this,
                                                     tr("Open graph data file(s)"), // Dialog title
                                                     DEFAULTDIRECTORY.c_str(),     // Default directory
-                                                    tr("Graph data files (*.dat);;All files (*.*)"));
+                                                    tr("Graph data files (*.dat *.fcg);;All files (*.*)"));
     if (!fileNames.isEmpty()) {
         auto c = ui->querytabs->currentWidget()->findChild<QComboBox*>("graphfilescombo");
         if (c->currentText() != "")

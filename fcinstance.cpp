@@ -257,12 +257,19 @@ void fcinstance::reverseparse(const std::string& command) {
 
     std::string comment {};
 
+    // all this nice QString stuff is not actually needed, left for posterity
+    auto Qcommand = QString::fromStdString(command);
+    QStringList Qargs = QProcess::splitCommand(Qcommand);
+    QStringList Qargs2 {};
+    for (auto s : Qargs)
+    {
+        s.replace("\\", "\"");
+        Qargs2.append(s);
+    }
+    // end of the QString stuff
+
     auto args = parse_quoted_string(command);
     auto args2 = cmdlineparseiterationtwo(args);
-    // for (auto a : args2)
-        // std::cout << a.first << " === " <<a.second << " ; ";
-    // std::cout << std::endl;
-
     int n = 0;
     while (n < args2.size()) {
         auto p = args2[n];
@@ -309,11 +316,30 @@ void fcinstance::reverseparse(const std::string& command) {
                     }
                 }
             } else if (p.second == "-r" && n+1 < args2.size()) {
+
                 int dim = 5;
                 int rgsidx = 0;
                 bool inlinep = false;
-                ++n;
                 std::vector<std::string> rgparams {};
+                ++n;
+                if (args2[n].first == "default" && !args2[n].second.empty() && args2[n].second[0] == '-')
+                    break;
+                if (args2[n].first == "default" || args2[n].first == "r") {
+                    std::vector<std::pair<std::string,std::vector<std::string>>> args22 = cmdlineparseiterationthree(args2[n].second);
+                    for (int k = 0; k < args22.size(); ++k) {
+                        for (int l = 0; l < rgs.size(); ++l) {
+                            if (args22[k].first == rgs[l]) {
+                                rgsidx = l;
+                                rgparams = args22[k].second;
+                                //for (int k = 0; k < rgparams.size(); ++k)
+                                //    std::cout << "rgparam " << rgparams[k] << ", ";
+                                //std::cout << "\n";
+
+                            }
+                        }
+                    }
+                }
+                ++n;
                 if (args2.size() - n >= 1 && args2[n].first == "default" && is_number(args2[n].second)) {
                     dim = std::stoi(args2[n].second);
                 }
@@ -327,26 +353,7 @@ void fcinstance::reverseparse(const std::string& command) {
                     cnt = std::stoi(args2[n+2].second);
                 }
 
-                int i;
-                for (i = n; i < args2.size(); ++i) {
-                    if (args2[i].first == "default" && !args2[i].second.empty() && args2[i].second[0] == '-')
-                        break;
-                    if (args2[i].first == "default" || args2[i].first == "r") {
-                        std::vector<std::pair<std::string,std::vector<std::string>>> args22 = cmdlineparseiterationthree(args2[i].second);
-                        for (int k = 0; k < args22.size(); ++k) {
-                            for (int l = 0; l < rgs.size(); ++l) {
-                                if (args22[k].first == rgs[l]) {
-                                    rgsidx = l;
-                                    rgparams = args22[k].second;
-                                    //for (int k = 0; k < rgparams.size(); ++k)
-                                    //    std::cout << "rgparam " << rgparams[k] << ", ";
-                                    //std::cout << "\n";
 
-                                }
-                            }
-                        }
-                    }
-                }
 
                 if (!rgparams.empty() && is_number(rgparams[0]))
                     dim = stoi(rgparams[0]);

@@ -55,25 +55,23 @@ inline bool is_real(const std::string& s)
 
 std::string stripspaces( const std::string& in ) {
     std::string res = in;
-    while (res[0] == ' ')
+    while (res.length() > 0 && res[0] == ' ')
         res = res.substr(1,res.length()-1);
-    while (res[res.length()-1] == ' ')
+    while (res.length() > 0 && res[res.length()-1] == ' ')
         res = res.substr(0,res.length()-1);
     return res;
 }
 
 QStringList parsesemicolondelimeted(QString input, char delimiter) {
+    QStringList tmp = input.split(delimiter);
     QStringList result {};
-    std::stringstream ss(input.toStdString());
-    std::string token;
-
-    // Use std::getline to extract tokens separated by the specified delimiter
-    while (std::getline(ss, token, delimiter)) {
-        token = stripspaces(token);
-        result.append(QString::fromStdString(token));
+    for (auto s : tmp)
+    {
+        auto tmp = QString::fromStdString(stripspaces(s.toStdString()));
+        if (!tmp.isEmpty())
+            result.append(tmp);
     }
-
-    return QStringList::fromList(result);
+    return result;
 }
 
 

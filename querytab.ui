@@ -83,7 +83,7 @@
             <property name="maximumSize">
              <size>
               <width>300</width>
-              <height>400</height>
+              <height>410</height>
              </size>
             </property>
             <layout class="QVBoxLayout" name="verticalLayout">

@@ -309,7 +309,7 @@ void MainWindow::onlogfilebuttonClicked() {
         this,
         tr("Choose a file to append or create a new script file"),
         DEFAULTDIRECTORY.c_str(),
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) || defined(Q_OS_MAC)
         tr("Shell script files (*.sh);;All Files (*.*)"),
 #else
         tr("Batch files (*.bat);;All files (*.*)"),

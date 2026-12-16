@@ -227,6 +227,8 @@ QStringList fcinstance::parse()
             out.append( "overwrite");
         if (outpassed)
             out.append( "passed");
+        if (fpsorted) // for now use the single checkbox to put "sorted" in place in both situations
+            out.append( "sorted");
     }
 
     // -v
@@ -329,6 +331,8 @@ void fcinstance::reverseparse(const std::string& command) {
                             if (args22[k].first == rgs[l]) {
                                 rgsidx = l;
                                 rgparams = args22[k].second;
+                                ++n;
+                                break;
                                 //for (int k = 0; k < rgparams.size(); ++k)
                                 //    std::cout << "rgparam " << rgparams[k] << ", ";
                                 //std::cout << "\n";
@@ -337,7 +341,6 @@ void fcinstance::reverseparse(const std::string& command) {
                         }
                     }
                 }
-                ++n;
                 if (args2.size() - n >= 1 && args2[n].first == "default" && is_number(args2[n].second)) {
                     dim = std::stoi(args2[n].second);
                 }

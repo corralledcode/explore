@@ -157,7 +157,7 @@ inline const std::vector<std::string> measures
     "embedsgenerousc", "embedst", "embedsgeneroust",
     "hasminorc", "hastopologicalminorc", "hastopologicalminorc4",
     "Lovaszthetam","randomt","roundt","nWalksvs","Pathp", "Reversep", "Tallyp", "Flattenp",
-    "Complementg","Closureg","SubgraphonVEg","Kg","Ig","Cg","pPartiteg"};
+    "Complementg","Closureg","SubgraphonVEg","Kg","Ig","Cg","pPartiteg", "Contractiong"};
 
 inline void openexternaleditor( QObject* sender, const QString& fn ) {
     QProcess *process = new QProcess(sender);

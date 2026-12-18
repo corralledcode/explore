@@ -145,7 +145,7 @@ inline const std::vector<std::string> measures
     "truec","cr1","forestc", "treec", "Knc", "connc", "radiusc", "circc", "diamc", "conn1c",
     "kconnc","ledgeconnc","ac", "ec", "eadjc", "bipc", "Nssc", "Separatesc", "connvssc",
     "connvc", "connvsc", "indnc", "nwisec", "toBool", "embedsc", "connvusingsetc",
-    "dm", "legacygirthm", "cliquem", "connm", "radiusm", "circm", "lcircm","diamm", "girthm", "toReal",
+    "dm", "legacygirthm", "cliquet", "indnt", "connm", "radiusm", "circm", "lcircm","diamm", "girthm", "toReal",
     "dimm", "edgecm","deltam", "Deltam", "Knt", "indnt", "cyclet", "kappat", "lambdat", "vdt",
     "st", "lt", "pct", "idxt", "Nt", "cyclesvt", "Chit", "Chigreedyt", "Chiprimet", "Chiprimegreedyt",
     "Nsst", "cyclest", "toInt", "connt", "V", "Ps", "Sizedsubset", "NN", "Nulls", "E",
